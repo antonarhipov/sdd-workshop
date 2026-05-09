@@ -1,7 +1,7 @@
 package org.example.sdd.batch;
 
 import org.example.sdd.model.TemperatureReading;
-import org.example.sddworkshop.TestcontainersConfiguration;
+import org.example.sdd.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.database.JdbcBatchItemWriter;

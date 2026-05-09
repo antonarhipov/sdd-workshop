@@ -1,8 +1,8 @@
 # Implementation Status: Temperature CSV Import Batch Job
 
 ## Current Position
-- Phase: phase-3
-- Task: task-3.3
+- Phase: phase-4
+- Task: task-4.2
 - Status: COMPLETE
 
 ## Progress
@@ -31,8 +31,8 @@
 ### Phase 4: Job Assembly and File Archival
 | Task     | Status        | Notes |
 |----------|---------------|-------|
-| task-4.1 | · NOT_STARTED |       |
-| task-4.2 | · NOT_STARTED |       |
+| task-4.1 | ✓ COMPLETE    | FileArchivalTasklet moves CSVs to archive dir |
+| task-4.2 | ✓ COMPLETE    | Job assembled with fault-tolerance and archival |
 
 ### Phase 5: Integration Tests
 | Task     | Status        | Notes |
@@ -48,8 +48,8 @@
 |---------|-------------|----------|
 | phase-1 | COMPLETE    | APPROVED |
 | phase-2 | COMPLETE    | APPROVED |
-| phase-3 | PENDING     |          |
-| phase-4 | NOT_REACHED |          |
+| phase-3 | COMPLETE    | APPROVED |
+| phase-4 | COMPLETE    | APPROVED |
 | phase-5 | NOT_REACHED |          |
 
 ## Blockers
