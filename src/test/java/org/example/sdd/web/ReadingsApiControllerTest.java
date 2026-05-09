@@ -138,4 +138,43 @@ class ReadingsApiControllerTest {
                 .andExpect(jsonPath("$.count").value(5000))
                 .andExpect(jsonPath("$.capped").value(true));
     }
+
+    @Test
+    void getReadings_missingSensor_returns400() throws Exception {
+        mockMvc.perform(get("/api/readings")
+                        .param("from", "2024-01-15T00:00:00")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void getReadings_blankSensor_returns400() throws Exception {
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "  ")
+                        .param("from", "2024-01-15T00:00:00")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("'sensor' is required"));
+    }
+
+    @Test
+    void getReadings_unparseableDatetime_returns400() throws Exception {
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorA")
+                        .param("from", "not-a-date")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void getReadings_fromNotBeforeTo_returns400() throws Exception {
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorA")
+                        .param("from", "2024-01-16T00:00:00")
+                        .param("to", "2024-01-15T00:00:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("'from' must be before 'to'"));
+    }
 }
