@@ -57,3 +57,4 @@
 
 ## Deviations
 - Migrated `JobLauncherTestUtils` → `JobOperatorTestUtils` and `launchJob()` → `startJob()` in `TemperatureImportJobTest.java` per Spring Batch 6.x deprecation (issue task, post phase-5).
+- Updated `spec/constraints.md` line 97 to reference `JobOperatorTestUtils` / `startJob()` instead of the deprecated `JobLauncherTestUtils` / `launchJob()`.

@@ -94,7 +94,7 @@ Technical constraints for the temperature CSV-to-MySQL batch import feature.
   - Negative temperature values (AC-2.2)
 - MUST place test CSV fixture files under `src/test/resources/` (e.g., `src/test/resources/csv/`).
 - SHOULD use `@SpringBatchTest` annotation for batch job testing.
-- SHOULD use `JobLauncherTestUtils` to launch jobs in tests.
+- SHOULD use `JobOperatorTestUtils` to launch jobs in tests (replaces deprecated `JobLauncherTestUtils` in Spring Batch 6.x; use `startJob()` instead of `launchJob()`).
 - SHOULD verify database state after job execution using `JdbcTemplate` queries.
 - MUST NOT mock the database — always use the real MySQL Testcontainer.
 - MUST NOT use `@Disabled` or `@Ignored` to skip failing tests.
