@@ -1,0 +1,5 @@
+name,datetime,temp
+SensorA,invalid-date,23.5
+SensorB,2024-01-15T11:00:00,not-a-number
+SensorC,,22.8
+,2024-01-15T13:00:00,21.0

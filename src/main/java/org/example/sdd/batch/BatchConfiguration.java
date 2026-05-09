@@ -3,6 +3,7 @@ package org.example.sdd.batch;
 import org.example.sdd.AppProperties;
 import org.example.sdd.listener.ImportSummaryListener;
 import org.example.sdd.model.TemperatureReading;
+import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.job.builder.JobBuilder;
@@ -15,6 +16,8 @@ import org.springframework.batch.infrastructure.item.file.FlatFileParseException
 import org.springframework.batch.infrastructure.item.file.MultiResourceItemReader;
 import org.springframework.batch.infrastructure.item.file.builder.FlatFileItemReaderBuilder;
 import org.springframework.batch.infrastructure.item.file.builder.MultiResourceItemReaderBuilder;
+import org.springframework.batch.infrastructure.item.file.mapping.DefaultLineMapper;
+import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineTokenizer;
 import org.springframework.batch.infrastructure.item.validator.ValidationException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,20 +36,27 @@ public class BatchConfiguration {
 
     @Bean
     public FlatFileItemReader<TemperatureReading> temperatureReadingReader() {
+        DelimitedLineTokenizer tokenizer = new DelimitedLineTokenizer();
+        tokenizer.setNames("name", "datetime", "temp");
+        tokenizer.setStrict(false);
+
+        DefaultLineMapper<TemperatureReading> lineMapper = new DefaultLineMapper<>();
+        lineMapper.setLineTokenizer(tokenizer);
+        lineMapper.setFieldSetMapper(fieldSet -> new TemperatureReading(
+                fieldSet.readString("name"),
+                LocalDateTime.parse(fieldSet.readString("datetime")),
+                fieldSet.readBigDecimal("temp")
+        ));
+
         return new FlatFileItemReaderBuilder<TemperatureReading>()
                 .name("temperatureReadingReader")
                 .linesToSkip(1)
-                .delimited()
-                .names("name", "datetime", "temp")
-                .fieldSetMapper(fieldSet -> new TemperatureReading(
-                        fieldSet.readString("name"),
-                        LocalDateTime.parse(fieldSet.readString("datetime")),
-                        fieldSet.readBigDecimal("temp")
-                ))
+                .lineMapper(lineMapper)
                 .build();
     }
 
     @Bean
+    @StepScope
     public MultiResourceItemReader<TemperatureReading> multiResourceItemReader(
             FlatFileItemReader<TemperatureReading> temperatureReadingReader,
             AppProperties appProperties) throws IOException {

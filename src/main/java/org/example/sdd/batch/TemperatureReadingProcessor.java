@@ -20,8 +20,8 @@ public class TemperatureReadingProcessor implements ItemProcessor<TemperatureRea
 
     @Override
     public TemperatureReading process(TemperatureReading item) {
-        if (item.name() == null || item.datetime() == null || item.temp() == null) {
-            logger.warn("Skipping invalid row with null fields: {}", item);
+        if (item.name() == null || item.name().isBlank() || item.datetime() == null || item.temp() == null) {
+            logger.warn("Skipping invalid row with missing or empty fields: {}", item);
             return null;
         }
 
