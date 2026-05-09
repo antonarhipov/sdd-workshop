@@ -58,3 +58,5 @@
 ## Deviations
 - Migrated `JobLauncherTestUtils` → `JobOperatorTestUtils` and `launchJob()` → `startJob()` in `TemperatureImportJobTest.java` per Spring Batch 6.x deprecation (issue task, post phase-5).
 - Updated `spec/constraints.md` line 97 to reference `JobOperatorTestUtils` / `startJob()` instead of the deprecated `JobLauncherTestUtils` / `launchJob()`.
+- Added `RunIdIncrementer` to `temperatureImportJob` bean to fix `JobInstanceAlreadyCompleteException` on repeated runs (post phase-5 bug fix); covered by `testJobCanBeRerunWithoutException` test and AC-8.3.
+- Added AC-8.3 to `spec/acceptance_criteria.md` to document the job re-runnability requirement.

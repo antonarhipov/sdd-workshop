@@ -190,6 +190,11 @@ WHEN the test suite is executed
 THEN all tests pass
 SHALL cover at minimum: normal import, intra-file duplicates, cross-run duplicates, malformed rows, and empty files
 
+**AC-8.3** Job can be re-run without error
+WHEN the batch job has already completed successfully in a previous run
+THEN the application is started again
+SHALL launch a new job instance without throwing `JobInstanceAlreadyCompleteException`, using a `RunIdIncrementer` to distinguish each run
+
 ---
 
 ## 9. Code Style
