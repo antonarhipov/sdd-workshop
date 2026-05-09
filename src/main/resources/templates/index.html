@@ -3,9 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <title>Temperature browser</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@3.6.0/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 </head>
 <body>
-    <canvas id="chart"></canvas>
+    <header>
+        <h1>Temperature browser</h1>
+    </header>
+    <main>
+        <form id="filters" onsubmit="return false;">
+            <label>
+                Sensor
+                <select id="sensor"></select>
+            </label>
+
+            <fieldset class="presets">
+                <legend>Range</legend>
+                <button type="button" data-preset="24h">24h</button>
+                <button type="button" data-preset="7d">7d</button>
+                <button type="button" data-preset="30d">30d</button>
+                <button type="button" data-preset="all">All</button>
+            </fieldset>
+
+            <label>
+                From
+                <input type="datetime-local" id="from" step="1">
+            </label>
+            <label>
+                To
+                <input type="datetime-local" id="to" step="1">
+            </label>
+
+            <button type="button" id="show">Show</button>
+        </form>
+
+        <p id="banner" role="status"></p>
+
+        <canvas id="chart" width="900" height="400"></canvas>
+    </main>
     <script src="/app.js"></script>
 </body>
 </html>
