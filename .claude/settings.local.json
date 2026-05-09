@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(openspec new *)",
+      "Bash(openspec status *)",
+      "Bash(openspec instructions *)",
+      "Bash(./mvnw -q -DskipTests package)",
+      "Bash(./mvnw -q -DskipTests compile)",
+      "Bash(./mvnw -q -Dtest='TemperatureApiControllerTest' test)",
+      "Bash(unzip -l ~/.m2/repository/org/springframework/boot/spring-boot-test-autoconfigure/4.0.6/spring-boot-test-autoconfigure-4.0.6.jar)",
+      "Bash(unzip -l ~/.m2/repository/org/springframework/boot/spring-boot-webmvc-test/4.0.5/spring-boot-webmvc-test-4.0.5.jar)",
+      "Bash(./mvnw -q dependency:tree)",
+      "Bash(tee /tmp/deptree.txt)",
+      "Bash(./mvnw dependency:tree)",
+      "Read(//Users/anton/.m2/repository/org/springframework/boot/**)",
+      "Bash(./mvnw -Dtest='TemperatureApiControllerTest' test)",
+      "Bash(unzip -l ~/.m2/repository/org/springframework/boot/spring-boot-resttestclient/4.0.6/spring-boot-resttestclient-4.0.6.jar)",
+      "Bash(unzip -l ~/.m2/repository/org/springframework/boot/spring-boot-test/4.0.6/spring-boot-test-4.0.6.jar)",
+      "Bash(./mvnw -Dtest='IndexPageIntegrationTest' test)",
+      "Bash(./mvnw -Dtest='TemperatureReadingRepositoryTest' test)",
+      "Bash(./mvnw test *)",
+      "Bash(python3 -)"
+    ]
+  }
+}
