@@ -1,0 +1,254 @@
+plan:
+  name: "Temperature CSV Import Batch Job"
+
+  phases:
+    - id: phase-1
+      name: "Project Foundation"
+      description: "Establish the database schema, configuration model, and core data record that all other components depend on."
+      tasks:
+        - id: task-1.1
+          name: "Create Flyway migration script"
+          description: >
+            Create src/main/resources/db/migration/V1__create_temperature_reading.sql.
+            Define the temperature_reading table with columns: id (PK auto-increment),
+            name VARCHAR(255) NOT NULL, datetime DATETIME NOT NULL, temp DECIMAL(5,2) NOT NULL.
+            Add a UNIQUE constraint on (name, datetime).
+          artifact: "src/main/resources/db/migration/V1__create_temperature_reading.sql"
+          depends_on: []
+          validation: "File exists; SQL is valid; unique constraint on (name, datetime) is present."
+
+        - id: task-1.2
+          name: "Create AppProperties configuration class"
+          description: >
+            Create org.example.sdd.AppProperties as a @ConfigurationProperties(prefix = "app") class
+            with fields: inputDir (Path), archiveDir (Path), chunkSize (int, default 100).
+            Annotate with @ConfigurationPropertiesScan or register via @EnableConfigurationProperties.
+          artifact: "src/main/java/org/example/sdd/AppProperties.java"
+          depends_on: []
+          validation: "Class compiles; @ConfigurationProperties binding works with a minimal application context."
+
+        - id: task-1.3
+          name: "Configure application.properties"
+          description: >
+            Add to src/main/resources/application.properties:
+            app.input-dir, app.archive-dir, app.chunk-size=100,
+            spring.datasource.* properties for MySQL,
+            spring.batch.job.enabled=true,
+            spring.batch.jdbc.initialize-schema=always.
+          artifact: "src/main/resources/application.properties"
+          depends_on: [task-1.2]
+          validation: "Application starts without binding errors when all properties are present."
+
+        - id: task-1.4
+          name: "Create TemperatureReading Java record"
+          description: >
+            Create org.example.sdd.model.TemperatureReading as a Java record with components:
+            String name, LocalDateTime datetime, BigDecimal temp.
+            This is the canonical data object passed through the reader-processor-writer pipeline.
+          artifact: "src/main/java/org/example/sdd/model/TemperatureReading.java"
+          depends_on: []
+          validation: "Record compiles; instantiation with all three fields succeeds; accessors work."
+
+      checkpoint:
+        description: "Review that the DB schema is correct, configuration properties bind cleanly, and the domain record is properly defined before building batch components on top."
+        criteria:
+          - "V1 migration creates the temperature_reading table with the correct columns and unique constraint."
+          - "AppProperties binds app.input-dir, app.archive-dir, and app.chunk-size without errors."
+          - "TemperatureReading record uses the correct field types (String, LocalDateTime, BigDecimal)."
+
+    - id: phase-2
+      name: "CSV Reading Layer"
+      description: "Build the Spring Batch item reader infrastructure that reads all *.csv files from the configured input directory."
+      tasks:
+        - id: task-2.1
+          name: "Create FlatFileItemReader bean"
+          description: >
+            In org.example.sdd.batch.BatchConfiguration (or a dedicated ReaderConfiguration),
+            define a FlatFileItemReader<TemperatureReading> bean.
+            Configure a DefaultLineMapper with DelimitedLineTokenizer (names: name, datetime, temp;
+            delimiter: comma) and a BeanWrapperFieldSetMapper or custom FieldSetMapper that
+            maps fields to TemperatureReading using LocalDateTime and BigDecimal parsing.
+            Set linesToSkip=1 to skip the header row.
+          artifact: "src/main/java/org/example/sdd/batch/BatchConfiguration.java (FlatFileItemReader bean)"
+          depends_on: [task-1.4]
+          validation: "Reader can parse a simple CSV string with name/datetime/temp columns into TemperatureReading instances."
+
+        - id: task-2.2
+          name: "Create MultiResourceItemReader bean"
+          description: >
+            Define a MultiResourceItemReader<TemperatureReading> bean that uses ResourcePatternResolver
+            to load all *.csv files from AppProperties.inputDir and delegates to the FlatFileItemReader.
+            The reader should handle an empty directory (no resources) gracefully.
+          artifact: "src/main/java/org/example/sdd/batch/BatchConfiguration.java (MultiResourceItemReader bean)"
+          depends_on: [task-2.1, task-1.2]
+          validation: "Reader returns zero items when input directory is empty; reads all rows when multiple CSV files are present."
+
+      checkpoint:
+        description: "Verify the reader correctly parses CSV rows into TemperatureReading records and handles an empty input directory without errors."
+        criteria:
+          - "FlatFileItemReader maps name, datetime (ISO 8601), and temp (decimal) fields correctly."
+          - "Header row is skipped (linesToSkip=1); extra columns are ignored."
+          - "MultiResourceItemReader processes all *.csv files in the configured input directory."
+
+    - id: phase-3
+      name: "Processing and Writing Layer"
+      description: "Implement the ItemProcessor for validation and duplicate filtering, the JDBC writer, and the summary listener."
+      tasks:
+        - id: task-3.1
+          name: "Create TemperatureReadingProcessor"
+          description: >
+            Create org.example.sdd.batch.TemperatureReadingProcessor implementing
+            ItemProcessor<TemperatureReading, TemperatureReading>.
+            Maintain an in-memory Set<String> (key: name + "|" + datetime) to track seen records
+            across all files in the current run. Return null (causes Spring Batch to filter) for
+            duplicates and log a warning. Validate that name, datetime, and temp are not null;
+            return null and log a warning for invalid rows. This class is step-scoped or job-scoped
+            to ensure the set persists across file reads within a single job execution.
+          artifact: "src/main/java/org/example/sdd/batch/TemperatureReadingProcessor.java"
+          depends_on: [task-1.4]
+          validation: "Processor returns null for duplicate (name, datetime) pairs and for rows with null fields; returns the item unchanged for valid, non-duplicate rows."
+
+        - id: task-3.2
+          name: "Create JdbcBatchItemWriter bean"
+          description: >
+            Define a JdbcBatchItemWriter<TemperatureReading> bean in BatchConfiguration.
+            Use an INSERT INTO temperature_reading (name, datetime, temp) VALUES (:name, :datetime, :temp)
+            statement with ItemSqlParameterSourceProvider. Configure the DataSource.
+          artifact: "src/main/java/org/example/sdd/batch/BatchConfiguration.java (JdbcBatchItemWriter bean)"
+          depends_on: [task-1.4, task-1.1]
+          validation: "Writer inserts a TemperatureReading row into the database; the row is retrievable via JDBC query."
+
+        - id: task-3.3
+          name: "Create ImportSummaryListener"
+          description: >
+            Create org.example.sdd.listener.ImportSummaryListener implementing JobExecutionListener.
+            In afterJob(), read step execution counters (writeCount, filterCount, skipCount) and
+            log a summary at INFO level: records inserted, duplicates detected (processor filter +
+            DuplicateKeyException skips), rows skipped due to errors.
+          artifact: "src/main/java/org/example/sdd/listener/ImportSummaryListener.java"
+          depends_on: [task-1.2]
+          validation: "Listener logs a summary line at INFO level after job completion containing inserted count, duplicate count, and skip count."
+
+      checkpoint:
+        description: "Verify the processor correctly filters duplicates and invalid rows, the writer inserts valid rows, and the listener reports accurate summary counts."
+        criteria:
+          - "TemperatureReadingProcessor filters intra-run duplicates and null-field rows by returning null."
+          - "JdbcBatchItemWriter inserts rows into the temperature_reading table."
+          - "ImportSummaryListener produces a INFO-level log line with inserted, duplicate, and skipped counts."
+
+    - id: phase-4
+      name: "Job Assembly and File Archival"
+      description: "Wire all batch components into a complete fault-tolerant job with a file archival step at the end."
+      tasks:
+        - id: task-4.1
+          name: "Create FileArchivalTasklet"
+          description: >
+            Create org.example.sdd.batch.FileArchivalTasklet implementing Tasklet.
+            In execute(), create the archive directory if it does not exist, then move all *.csv files
+            from AppProperties.inputDir to AppProperties.archiveDir using Files.move().
+            Log each moved file at INFO level. Return RepeatStatus.FINISHED.
+          artifact: "src/main/java/org/example/sdd/batch/FileArchivalTasklet.java"
+          depends_on: [task-1.2]
+          validation: "Tasklet moves all CSV files from input dir to archive dir; creates archive dir if absent; no files remain in input dir after execution."
+
+        - id: task-4.2
+          name: "Assemble the complete batch job"
+          description: >
+            In BatchConfiguration, define:
+            (1) A fault-tolerant chunk-oriented Step (importStep) using the MultiResourceItemReader,
+            TemperatureReadingProcessor, and JdbcBatchItemWriter. Configure chunk size from AppProperties.
+            Apply faultTolerant().skip(FlatFileParseException.class).skip(ValidationException.class)
+            .noSkip(DuplicateKeyException.class) with appropriate skip limits.
+            Handle DuplicateKeyException in the writer via a custom ItemWriteListener or skip policy
+            so it is counted but does not abort the job.
+            (2) A Tasklet Step (archivalStep) wrapping FileArchivalTasklet.
+            (3) A Job bean: importStep -> archivalStep, with ImportSummaryListener registered.
+          artifact: "src/main/java/org/example/sdd/batch/BatchConfiguration.java (complete Job bean)"
+          depends_on: [task-2.2, task-3.1, task-3.2, task-3.3, task-4.1]
+          validation: "Application starts; job runs; COMPLETED status in batch metadata; archival step moves files; summary is logged."
+
+      checkpoint:
+        description: "Full end-to-end job run completes with COMPLETED status. Review fault-tolerance configuration, duplicate handling, and file archival before writing tests."
+        criteria:
+          - "Job completes with COMPLETED status even when some rows are skipped."
+          - "Malformed rows and intra-run duplicates are skipped without aborting the job."
+          - "DuplicateKeyException from the DB is handled gracefully and counted as a duplicate."
+          - "All processed CSV files are moved to the archive directory after successful job run."
+          - "Summary is logged at INFO level with correct counts."
+
+    - id: phase-5
+      name: "Integration Tests"
+      description: "Write integration tests using Testcontainers with a real MySQL container to verify all core scenarios and acceptance criteria."
+      tasks:
+        - id: task-5.1
+          name: "Create test CSV fixture files"
+          description: >
+            Create the following CSV fixture files under src/test/resources/csv/:
+            - valid_data.csv: 3–5 rows with valid name, ISO 8601 datetime, and decimal temp values.
+            - duplicate_intra_file.csv: contains two rows with the same (name, datetime) pair.
+            - cross_file_a.csv and cross_file_b.csv: each contains one row with the same (name, datetime) pair for cross-file duplicate testing.
+            - malformed_rows.csv: rows with invalid datetime, non-numeric temp, and missing field.
+            - empty.csv: header row only, no data rows.
+            - extra_columns.csv: includes additional columns beyond name, datetime, temp.
+            - negative_temp.csv: a row with a negative temperature value.
+          artifact: "src/test/resources/csv/*.csv (7 fixture files)"
+          depends_on: []
+          validation: "All fixture files exist and are valid UTF-8 CSV files with correct headers."
+
+        - id: task-5.2
+          name: "Write normal import integration test"
+          description: >
+            In src/test/java/org/example/sdd/TemperatureImportJobTest.java,
+            using @SpringBatchTest and JobLauncherTestUtils with the TestcontainersConfiguration,
+            test that running the job against valid_data.csv inserts all rows into the database.
+            Verify row count and data correctness using JdbcTemplate after job execution.
+            Also test that extra columns in extra_columns.csv are ignored (AC-1.3)
+            and negative temperatures in negative_temp.csv are stored correctly (AC-2.2).
+          artifact: "src/test/java/org/example/sdd/TemperatureImportJobTest.java (normal import tests)"
+          depends_on: [task-5.1, task-4.2]
+          validation: "Tests pass: correct number of rows inserted; data matches CSV input; extra columns ignored; negative temp stored."
+
+        - id: task-5.3
+          name: "Write duplicate detection integration tests"
+          description: >
+            In TemperatureImportJobTest.java (or a dedicated DuplicateDetectionTest.java),
+            add tests for:
+            - Intra-file duplicate (AC-3.1): run against duplicate_intra_file.csv; verify only one row inserted.
+            - Cross-file duplicate within a single run (AC-3.4): run against cross_file_a.csv + cross_file_b.csv; verify one row inserted.
+            - Cross-run duplicate (AC-3.2): run the job twice against valid_data.csv; verify no additional rows after second run.
+            Assert duplicate counts in the job summary/execution context.
+          artifact: "src/test/java/org/example/sdd/TemperatureImportJobTest.java (duplicate tests)"
+          depends_on: [task-5.1, task-4.2]
+          validation: "All duplicate tests pass: correct inserted count (1 for duplicates), correct duplicate count in summary."
+
+        - id: task-5.4
+          name: "Write malformed row and edge case integration tests"
+          description: >
+            Add tests for:
+            - Malformed rows (AC-2.3, AC-2.4, AC-2.5): run against malformed_rows.csv; verify zero rows inserted, job COMPLETED, skip count > 0.
+            - Empty file (AC-6.2): run against empty.csv; verify zero rows inserted, job COMPLETED.
+            - Empty directory (AC-6.1): run with no CSV files present; verify zero rows inserted, job COMPLETED.
+            - All-malformed summary (AC-5.4): verify summary logs 0 inserted, 0 duplicates, N skipped.
+          artifact: "src/test/java/org/example/sdd/TemperatureImportJobTest.java (malformed and edge case tests)"
+          depends_on: [task-5.1, task-4.2]
+          validation: "All edge case tests pass: job always exits with COMPLETED; skip counts are non-zero for malformed inputs."
+
+        - id: task-5.5
+          name: "Write file archival integration test"
+          description: >
+            Add a test that after successful job execution, all CSV files from the input directory
+            have been moved to the archive directory (AC-6.5), and the archive directory is
+            created automatically if it did not exist (AC-6.6).
+            Verify input directory contains no *.csv files post-run and archive directory contains them.
+          artifact: "src/test/java/org/example/sdd/TemperatureImportJobTest.java (archival test)"
+          depends_on: [task-5.1, task-4.2]
+          validation: "Test passes: input dir has no CSV files after job; archive dir contains all previously-input CSV files."
+
+      checkpoint:
+        description: "All integration tests pass against a real MySQL Testcontainer. Review coverage for all acceptance criteria before declaring the feature complete."
+        criteria:
+          - "All tests pass with a real MySQL Testcontainer (no H2 or in-memory database used anywhere)."
+          - "Test coverage includes: normal import, intra-file duplicates, cross-file duplicates, cross-run duplicates, malformed rows, empty file, empty directory, extra columns, negative temp, file archival."
+          - "Job always completes with COMPLETED status regardless of data quality."
+          - "Summary log line is correct for all scenarios."
+          - "No @Disabled or @Ignored annotations on tests."
