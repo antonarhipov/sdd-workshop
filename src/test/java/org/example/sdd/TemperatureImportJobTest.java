@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
-import org.springframework.batch.test.JobLauncherTestUtils;
+import org.springframework.batch.test.JobOperatorTestUtils;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class TemperatureImportJobTest {
 
     @Autowired
-    private JobLauncherTestUtils jobLauncherTestUtils;
+    private JobOperatorTestUtils jobOperatorTestUtils;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -63,7 +63,7 @@ public class TemperatureImportJobTest {
         copyToInput("valid_data.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -79,7 +79,7 @@ public class TemperatureImportJobTest {
         copyToInput("duplicate_intra_file.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -96,7 +96,7 @@ public class TemperatureImportJobTest {
         copyToInput("cross_file_b.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -112,7 +112,7 @@ public class TemperatureImportJobTest {
         copyToInput("malformed_rows.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -128,7 +128,7 @@ public class TemperatureImportJobTest {
         copyToInput("empty.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -144,7 +144,7 @@ public class TemperatureImportJobTest {
         copyToInput("extra_columns.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -160,7 +160,7 @@ public class TemperatureImportJobTest {
         copyToInput("negative_temp.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -177,7 +177,7 @@ public class TemperatureImportJobTest {
         copyToInput("valid_data.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -193,7 +193,7 @@ public class TemperatureImportJobTest {
         // No files copied to input dir (already cleaned in setUp)
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
@@ -210,7 +210,7 @@ public class TemperatureImportJobTest {
         copyToInput("extra_columns.csv");
 
         // WHEN
-        JobExecution jobExecution = jobLauncherTestUtils.launchJob();
+        JobExecution jobExecution = jobOperatorTestUtils.startJob();
 
         // THEN
         assertThat(jobExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);

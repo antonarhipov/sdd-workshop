@@ -56,4 +56,4 @@
 <!-- empty if none -->
 
 ## Deviations
-<!-- record any approved deviations from plan -->
+- Migrated `JobLauncherTestUtils` → `JobOperatorTestUtils` and `launchJob()` → `startJob()` in `TemperatureImportJobTest.java` per Spring Batch 6.x deprecation (issue task, post phase-5).
