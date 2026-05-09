@@ -1,8 +1,8 @@
 # Implementation Status: Temperature CSV Import Batch Job
 
 ## Current Position
-- Phase: phase-1
-- Task: N/A
+- Phase: phase-2
+- Task: task-2.2
 - Status: COMPLETE
 
 ## Progress
@@ -16,10 +16,10 @@
 | task-1.4 | ✓ COMPLETE | TemperatureReading record created          |
 
 ### Phase 2: CSV Reading Layer
-| Task     | Status        | Notes |
-|----------|---------------|-------|
-| task-2.1 | · NOT_STARTED |       |
-| task-2.2 | · NOT_STARTED |       |
+| Task     | Status     | Notes                                            |
+|----------|------------|--------------------------------------------------|
+| task-2.1 | ✓ COMPLETE | FlatFileItemReader bean created with custom mapper|
+| task-2.2 | ✓ COMPLETE | MultiResourceItemReader bean created             |
 
 ### Phase 3: Processing and Writing Layer
 | Task     | Status        | Notes |
@@ -46,8 +46,8 @@
 ## Checkpoints
 | Phase   | Status      | Approved |
 |---------|-------------|----------|
-| phase-1 | PENDING     | APPROVED |
-| phase-2 | NOT_REACHED |          |
+| phase-1 | COMPLETE    | APPROVED |
+| phase-2 | PENDING     | APPROVED |
 | phase-3 | NOT_REACHED |          |
 | phase-4 | NOT_REACHED |          |
 | phase-5 | NOT_REACHED |          |
