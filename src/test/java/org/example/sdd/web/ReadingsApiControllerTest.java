@@ -1,11 +1,15 @@
 package org.example.sdd.web;
 
+import org.example.sdd.model.TemperatureReading;
+import org.example.sdd.web.dto.ReadingsResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
@@ -43,5 +47,50 @@ class ReadingsApiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void getReadings_happyPath_returnsResponse() throws Exception {
+        when(repository.findReadings(
+                org.mockito.ArgumentMatchers.eq("SensorA"),
+                org.mockito.ArgumentMatchers.eq(LocalDateTime.parse("2024-01-15T00:00:00")),
+                org.mockito.ArgumentMatchers.eq(LocalDateTime.parse("2024-01-16T00:00:00")),
+                org.mockito.ArgumentMatchers.eq(5000)))
+                .thenReturn(new ReadingsPage(List.of(
+                        new TemperatureReading("SensorA", LocalDateTime.parse("2024-01-15T10:00:00"), new BigDecimal("21.50")),
+                        new TemperatureReading("SensorA", LocalDateTime.parse("2024-01-15T11:00:00"), new BigDecimal("21.70"))),
+                        false));
+
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorA")
+                        .param("from", "2024-01-15T00:00:00")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sensor").value("SensorA"))
+                .andExpect(jsonPath("$.from").value("2024-01-15T00:00:00"))
+                .andExpect(jsonPath("$.to").value("2024-01-16T00:00:00"))
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.capped").value(false))
+                .andExpect(jsonPath("$.points[0].t").value("2024-01-15T10:00:00"))
+                .andExpect(jsonPath("$.points[0].v").value(21.50))
+                .andExpect(jsonPath("$.points[1].t").value("2024-01-15T11:00:00"))
+                .andExpect(jsonPath("$.points[1].v").value(21.70));
+    }
+
+    @Test
+    void getReadings_acceptsDatetimeWithoutSeconds() throws Exception {
+        // <input type="datetime-local"> emits yyyy-MM-ddTHH:mm — no seconds.
+        when(repository.findReadings(
+                org.mockito.ArgumentMatchers.eq("SensorA"),
+                org.mockito.ArgumentMatchers.eq(LocalDateTime.parse("2024-01-15T00:00:00")),
+                org.mockito.ArgumentMatchers.eq(LocalDateTime.parse("2024-01-16T00:00:00")),
+                org.mockito.ArgumentMatchers.eq(5000)))
+                .thenReturn(new ReadingsPage(List.of(), false));
+
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorA")
+                        .param("from", "2024-01-15T00:00")
+                        .param("to", "2024-01-16T00:00"))
+                .andExpect(status().isOk());
     }
 }
