@@ -229,4 +229,27 @@ public class TemperatureImportJobTest {
             assertThat(count).isEqualTo(2);
         }
     }
+
+    @Test
+    void testJobCanBeRerunWithoutException() throws Exception {
+        // GIVEN — first run
+        copyToInput("valid_data.csv");
+
+        // WHEN — first run completes
+        JobExecution firstExecution = jobOperatorTestUtils.startJob();
+
+        // THEN
+        assertThat(firstExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+
+        // GIVEN — second run (input dir was emptied by archival step; add a new file)
+        jdbcTemplate.execute("DELETE FROM temperature_reading");
+        Files.createDirectories(appProperties.getInputDir());
+        copyToInput("valid_data.csv");
+
+        // WHEN — second run must not throw JobInstanceAlreadyCompleteException
+        JobExecution secondExecution = jobOperatorTestUtils.startJob();
+
+        // THEN
+        assertThat(secondExecution.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+    }
 }
