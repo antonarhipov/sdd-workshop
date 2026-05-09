@@ -37,7 +37,7 @@ public class ReadingsApiController {
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
             @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
 
-        if (sensor == null || sensor.isBlank()) {
+        if (sensor.isBlank()) {
             throw new IllegalArgumentException("'sensor' is required");
         }
         if (!from.isBefore(to)) {
