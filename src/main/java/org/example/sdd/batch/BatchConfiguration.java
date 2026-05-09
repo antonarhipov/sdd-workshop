@@ -2,6 +2,8 @@ package org.example.sdd.batch;
 
 import org.example.sdd.AppProperties;
 import org.example.sdd.model.TemperatureReading;
+import org.springframework.batch.infrastructure.item.database.JdbcBatchItemWriter;
+import org.springframework.batch.infrastructure.item.database.builder.JdbcBatchItemWriterBuilder;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemReader;
 import org.springframework.batch.infrastructure.item.file.MultiResourceItemReader;
 import org.springframework.batch.infrastructure.item.file.builder.FlatFileItemReaderBuilder;
@@ -13,8 +15,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.ResourcePatternResolver;
 
 import java.io.IOException;
-
 import java.time.LocalDateTime;
+import javax.sql.DataSource;
 
 @Configuration
 public class BatchConfiguration {
@@ -46,6 +48,15 @@ public class BatchConfiguration {
                 .name("multiResourceItemReader")
                 .resources(resources)
                 .delegate(temperatureReadingReader)
+                .build();
+    }
+
+    @Bean
+    public JdbcBatchItemWriter<TemperatureReading> temperatureReadingWriter(DataSource dataSource) {
+        return new JdbcBatchItemWriterBuilder<TemperatureReading>()
+                .sql("INSERT INTO temperature_reading (name, datetime, temp) VALUES (:name, :datetime, :temp)")
+                .dataSource(dataSource)
+                .beanMapped()
                 .build();
     }
 }
