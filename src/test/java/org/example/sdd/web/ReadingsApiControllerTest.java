@@ -93,4 +93,49 @@ class ReadingsApiControllerTest {
                         .param("to", "2024-01-16T00:00"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void getReadings_zeroRows_returnsEmptyPointsAndCappedFalse() throws Exception {
+        when(repository.findReadings(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(5000)))
+                .thenReturn(new ReadingsPage(List.of(), false));
+
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorX")
+                        .param("from", "2024-01-15T00:00:00")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(0))
+                .andExpect(jsonPath("$.capped").value(false))
+                .andExpect(jsonPath("$.points.length()").value(0));
+    }
+
+    @Test
+    void getReadings_cappedRepositoryResponse_isReflectedInJson() throws Exception {
+        // Repository says capped=true with 5000 rows (its contract for displayLimit=5000).
+        java.util.List<TemperatureReading> manyRows = new java.util.ArrayList<>(5000);
+        for (int i = 0; i < 5000; i++) {
+            manyRows.add(new TemperatureReading(
+                    "SensorA",
+                    LocalDateTime.parse("2024-01-15T00:00:00").plusSeconds(i),
+                    new BigDecimal("20.00")));
+        }
+        when(repository.findReadings(
+                org.mockito.ArgumentMatchers.eq("SensorA"),
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.eq(5000)))
+                .thenReturn(new ReadingsPage(manyRows, true));
+
+        mockMvc.perform(get("/api/readings")
+                        .param("sensor", "SensorA")
+                        .param("from", "2024-01-15T00:00:00")
+                        .param("to", "2024-01-16T00:00:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(5000))
+                .andExpect(jsonPath("$.capped").value(true));
+    }
 }
